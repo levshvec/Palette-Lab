@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a1a">
+<title>Palette Lab — Генератор цветовых палитр</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎨</text></svg>">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  
+  :root {
+    --bg-1: #0a0a1a;
+    --bg-2: #1a1a2e;
+    --glass: rgba(255, 255, 255, 0.05);
+    --glass-border: rgba(255, 255, 255, 0.1);
+    --text: #f0f0f5;
+    --text-dim: #8a8aa0;
+    --accent: #7c5cff;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  
+  html, body { height: 100%; }
+  
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg-1);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+  
+  body::before {
+    content: '';
+    position: fixed;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: 
+      radial-gradient(circle at 20% 30%, rgba(124, 92, 255, 0.15), transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(255, 92, 168, 0.12), transparent 40%),
+      radial-gradient(circle at 50% 50%, rgba(92, 200, 255, 0.08), transparent 50%);
+    z-index: 0;
+    animation: bgShift 20s ease-in-out infinite;
+    pointer-events: none;
+  }
+  
+  @keyframes bgShift {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    50% { transform: translate(-5%, -5%) rotate(3deg); }
+  }
+  
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px 20px;
+  }
+  
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  
+  .logo-icon {
+    width: 40px; height: 40px;
+    border-radius: 12px;
+    background: conic-gradient(from 0deg, #ff5c8a, #7c5cff, #5cc8ff, #5cffb8, #ffd85c, #ff5c8a);
+    position: relative;
+    animation: spin 8s linear infinite;
+  }
+  
+  .logo-icon::after {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    background: var(--bg-1);
+    border-radius: 8px;
+  }
+  
+  @keyframes spin { to { transform: rotate(360deg); } }
+  
+  .logo span {
+    background: linear-gradient(135deg, #fff, #8a8aa0);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  
+  .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  
+  .btn {
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.25s ease;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    font-family: inherit;
+  }
+  
+  .btn:hover { background: rgba(255, 255, 255, 0.1); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  
+  .btn-primary {
+    background: linear-gradient(135deg, #7c5cff, #ff5c8a);
+    border: none;
+    box-shadow: 0 8px 24px rgba(124, 92, 255, 0.35);
+  }
+  
+  .btn-primary:hover { box-shadow: 0 12px 32px rgba(124, 92, 255, 0.5); }
+  
+  .btn-generate { padding: 12px 22px; font-size: 14px; font-weight: 600; }
+  
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  
+  @media (max-width: 960px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+  
+  .panel {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 20px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  
+  .panel-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .panel-title::before {
+    content: '';
+    width: 4px; height: 14px;
+    background: linear-gradient(180deg, #7c5cff, #ff5c8a);
+    border-radius: 2px;
+  }
+  
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  
+  .type-btn {
+    padding: 7px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--glass-border);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.2s ease;
+    font-family: inherit;
+  }
+  
+  .type-btn:hover { color: var(--text); }
+  
+  .type-btn.active {
+    background: rgba(124, 92, 255, 0.2);
+    color: var(--text);
+    border-color: rgba(124, 92, 255, 0.5);
+  }
+  
+  .palette {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+    min-height: 280px;
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+  }
+  
+  .color-swatch {
+    flex: 1;
+    position: relative;
+    cursor: grab;
+    transition: flex 0.4s ease, transform 0.2s ease, opacity 0.2s;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 14px 8px;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  
+  .color-swatch:hover { flex: 1.4; }
+  .color-swatch.dragging { opacity: 0.4; cursor: grabbing; }
+  .color-swatch.drag-over { transform: scale(1.05); }
+  
+  .color-info {
+    background: rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 10px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-family: 'SF Mono', Consolas, monospace;
+    line-height: 1.6;
+    transition: all 0.3s ease;
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  
+  .color-swatch:hover .color-info,
+  .color-swatch:focus .color-info {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  
+  .color-info div {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  
+  .color-info .label { opacity: 0.6; }
+  .color-info .value { font-weight: 600; }
+  
+  .drag-ghost {
+    position: fixed;
+    pointer-events: none;
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    z-index: 1000;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    transform: translate(-50%, -50%) scale(1.1);
+    transition: transform 0.15s;
+  }
+  
+  /* Попап копирования */
+  .copy-popup {
+    position: fixed;
+    background: rgba(20, 20, 35, 0.98);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    padding: 6px;
+    min-width: 180px;
+    z-index: 200;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    transform: translateY(-10px) scale(0.95);
+    pointer-events: none;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  
+  .copy-popup.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  
+  .copy-popup-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text);
+    transition: background 0.15s;
+    gap: 10px;
+  }
+  
+  .copy-popup-item:hover { background: rgba(255, 255, 255, 0.08); }
+  
+  .copy-popup-item .fmt-label {
+    font-weight: 600;
+    font-family: 'SF Mono', monospace;
+    font-size: 11px;
+    padding: 2px 6px;
+    background: rgba(124, 92, 255, 0.2);
+    border-radius: 4px;
+    color: #b8a8ff;
+  }
+  
+  .copy-popup-item .fmt-value {
+    font-family: 'SF Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  .copy-popup-divider {
+    height: 1px;
+    background: var(--glass-border);
+    margin: 4px 8px;
+  }
+  
+  /* Превью макета */
+  .preview-mockup {
+    background: #fff;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+    font-family: 'Inter', sans-serif;
+    color: #1a1a2e;
+    transition: all 0.3s;
+  }
+  
+  .mock-nav {
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+  }
+  
+  .mock-logo {
+    font-weight: 700;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .mock-logo-dot {
+    width: 18px; height: 18px;
+    border-radius: 6px;
+    transition: all 0.3s;
+  }
+  
+  .mock-nav-links {
+    display: flex;
+    gap: 18px;
+    font-size: 12px;
+    opacity: 0.7;
+  }
+  
+  .mock-btn {
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  
+  .mock-hero {
+    padding: 32px 24px;
+    text-align: center;
+  }
+  
+  .mock-hero h2 {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+    transition: all 0.3s;
+  }
+  
+  .mock-hero p {
+    font-size: 12px;
+    opacity: 0.7;
+    margin-bottom: 18px;
+    max-width: 340px;
+    margin-left: auto;
+    margin-right: auto;
+    transition: all 0.3s;
+  }
+  
+  .mock-hero-btns {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+  
+  .mock-btn-secondary {
+    background: transparent !important;
+    border: 1.5px solid currentColor;
+  }
+  
+  .mock-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding: 0 20px 24px;
+  }
+  
+  .mock-card {
+    padding: 14px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(0,0,0,0.06);
+    transition: all 0.3s;
+  }
+  
+  .mock-card-icon {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    transition: all 0.3s;
+  }
+  
+  .mock-card h4 {
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  
+  .mock-card p {
+    font-size: 10px;
+    opacity: 0.65;
+    line-height: 1.4;
+  }
+  
+  .mock-footer {
+    padding: 12px 20px;
+    font-size: 10px;
+    text-align: center;
+    opacity: 0.6;
+    border-top: 1px solid rgba(0,0,0,0.06);
+    transition: all 0.3s;
+  }
+  
+  /* Подсветка при hover на цвет */
+  [data-color-index] {
+    transition: all 0.3s ease;
+    position: relative;
+  }
+  
+  .palette.highlighting [data-color-index] {
+    opacity: 0.3;
+    filter: grayscale(0.5);
+  }
+  
+  .palette.highlighting [data-color-index].highlighted {
+    opacity: 1;
+    filter: none;
+    box-shadow: 0 0 0 2px rgba(124, 92, 255, 0.8), 0 0 20px rgba(124, 92, 255, 0.4);
+    transform: scale(1.02);
+  }
+  
+  /* Экспорт-меню */
+  .dropdown-wrap { position: relative; }
+  
+  .dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    background: rgba(20, 20, 35, 0.98);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 6px;
+    min-width: 200px;
+    z-index: 150;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    transform: translateY(-10px);
+    pointer-events: none;
+    transition: all 0.2s;
+  }
+  
+  .dropdown.show {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  
+  .dropdown-item {
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: background 0.15s;
+  }
+  
+  .dropdown-item:hover { background: rgba(255, 255, 255, 0.08); }
+  
+  .dropdown-item .ico {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    background: rgba(124, 92, 255, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  }
+  
+  .dropdown-item .meta { flex: 1; }
+  .dropdown-item .meta .name { font-weight: 600; }
+  .dropdown-item .meta .desc { font-size: 11px; color: var(--text-dim); }
+  
+  /* Сохранённые палитры */
+  .saved-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  
+  .saved-item {
+    display: flex;
+    gap: 2px;
+    padding: 4px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+    position: relative;
+  }
+  
+  .saved-item:hover {
+    border-color: var(--glass-border);
+    transform: scale(1.05);
+  }
+  
+  .saved-dot {
+    width: 16px; height: 16px;
+    border-radius: 4px;
+  }
+  
+  .saved-tooltip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(20, 20, 35, 0.98);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 50;
+  }
+  
+  .saved-item:hover .saved-tooltip { opacity: 1; }
+  
+  .saved-tooltip .st-type {
+    color: #b8a8ff;
+    font-weight: 600;
+    text-transform: capitalize;
+  }
+  
+  .saved-tooltip .st-date {
+    color: var(--text-dim);
+    font-size: 10px;
+    margin-top: 2px;
+  }
+  
+  .saved-tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: rgba(20, 20, 35, 0.98);
+  }
+  
+  .empty-state {
+    font-size: 12px;
+    color: var(--text-dim);
+    font-style: italic;
+  }
+  
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: calc(30px + var(--safe-bottom));
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: rgba(20, 20, 35, 0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 12px;
+    border: 1px solid var(--glass-border);
+    font-size: 14px;
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 300;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 90vw;
+  }
+  
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  
+  .toast-icon {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #5cffb8, #5cc8ff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #000;
+    font-weight: 700;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  
+  /* Color picker overlay */
+  .color-picker-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 400;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  
+  .color-picker-overlay.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  
+  .color-picker-modal {
+    background: rgba(25, 25, 45, 0.98);
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 24px;
+    min-width: 280px;
+    text-align: center;
+  }
+  
+  .color-picker-modal h3 {
+    font-size: 16px;
+    margin-bottom: 16px;
+    font-weight: 600;
+  }
+  
+  .color-picker-modal input[type="color"] {
+    width: 180px;
+    height: 180px;
+    border: none;
+    border-radius: 16px;
+    cursor: pointer;
+    background: transparent;
+    padding: 0;
+  }
+  
+  .color-picker-modal input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+  .color-picker-modal input[type="color"]::-webkit-color-swatch {
+    border: none;
+    border-radius: 16px;
+  }
+  .color-picker-modal input[type="color"]::-moz-color-swatch {
+    border: none;
+    border-radius: 16px;
+  }
+  
+  .color-picker-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    justify-content: center;
+  }
+  
+  .generate-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  
+  .shortcut-hint {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  
+  kbd {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 11px;
+    border: 1px solid var(--glass-border);
+  }
+  
+  .panel-actions {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  
+  /* Mobile */
+  @media (max-width: 600px) {
+    .container { padding: 16px 12px; }
+    .logo { font-size: 18px; }
+    .logo-icon { width: 34px; height: 34px; }
+    .btn { padding: 9px 12px; font-size: 12px; }
+    .btn-generate { padding: 10px 16px; font-size: 13px; }
+    .palette { flex-direction: column; min-height: auto; gap: 6px; }
+    .color-swatch { min-height: 64px; flex-direction: row; padding: 10px 14px; align-items: center; }
+    .color-swatch:hover { flex: 1; }
+    .color-info { opacity: 1; transform: none; background: transparent; padding: 0; }
+    .color-info div { gap: 10px; }
+    .mock-cards { grid-template-columns: 1fr; }
+    .mock-hero h2 { font-size: 18px; }
+    .header-actions { width: 100%; justify-content: flex-end; }
+    .shortcut-hint { display: none; }
+  }
+  
+  @media (max-width: 380px) {
+    .btn span.btn-text { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo">
+      <div class="logo-icon" aria-hidden="true"></div>
+      <span>Palette Lab</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn" onclick="sharePalette()" aria-label="Поделиться палитрой">
+        🔗 <span class="btn-text">Поделиться</span>
+      </button>
+      <div class="dropdown-wrap">
+        <button class="btn" onclick="toggleExportMenu(event)" aria-label="Экспорт палитры">
+          📦 <span class="btn-text">Экспорт</span>
+        </button>
+        <div class="dropdown" id="exportMenu">
+          <div class="dropdown-item" onclick="exportAs('json')">
+            <div class="ico">{ }</div>
+            <div class="meta">
+              <div class="name">JSON</div>
+              <div class="desc">Для разработчиков</div>
+            </div>
+          </div>
+          <div class="dropdown-item" onclick="exportAs('css')">
+            <div class="ico">🎨</div>
+            <div class="meta">
+              <div class="name">CSS Variables</div>
+              <div class="desc">:root { --color-1: ... }</div>
+            </div>
+          </div>
+          <div class="dropdown-item" onclick="exportAs('ase')">
+            <div class="ico">Ai</div>
+            <div class="meta">
+              <div class="name">Adobe ASE</div>
+              <div class="desc">Для Photoshop / Illustrator</div>
+            </div>
+          </div>
+          <div class="dropdown-item" onclick="exportAs('svg')">
+            <div class="ico">▦</div>
+            <div class="meta">
+              <div class="name">SVG Swatches</div>
+              <div class="desc">Визуальная палитра</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button class="btn" onclick="savePalette()" aria-label="Сохранить палитру">
+        💾 <span class="btn-text">Сохранить</span>
+      </button>
+      <button class="btn btn-primary btn-generate" onclick="generatePalette()" aria-label="Сгенерировать новую палитру">
+        ✨ <span class="btn-text">Сгенерировать</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <div class="panel">
+      <div class="panel-title">Палитра</div>
+      
+      <div class="controls" id="typeControls" role="tablist" aria-label="Тип палитры">
+        <button class="type-btn active" data-type="analog" role="tab" aria-label="Аналоговая палитра">Аналоговая</button>
+        <button class="type-btn" data-type="mono" role="tab" aria-label="Монохромная палитра">Монохромная</button>
+        <button class="type-btn" data-type="triad" role="tab" aria-label="Палитра триада">Триада</button>
+        <button class="type-btn" data-type="complement" role="tab" aria-label="Контрастная палитра">Контрастная</button>
+        <button class="type-btn" data-type="tetrad" role="tab" aria-label="Палитра тетрада">Тетрада</button>
+        <button class="type-btn" data-type="smart" role="tab" aria-label="Умная случайная палитра">🎯 Умная</button>
+      </div>
+
+      <div class="palette" id="palette" aria-label="Цветовая палитра"></div>
+
+      <div class="generate-row">
+        <button class="btn btn-primary" onclick="generatePalette()" aria-label="Сгенерировать новую палитру">
+          🎲 Новая палитра
+        </button>
+        <span class="shortcut-hint">или нажмите <kbd>Space</kbd> · перетащите цвета для смены порядка · двойной клик для правки</span>
+      </div>
+
+      <div style="margin-top: 20px;">
+        <div class="panel-title">Сохранённые палитры</div>
+        <div class="saved-list" id="savedList">
+          <div class="empty-state">Пока ничего не сохранено</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Превью макета <span style="font-size:10px;opacity:0.6;text-transform:none;letter-spacing:0;margin-left:auto">наведите на цвет — увидите где он используется</span></div>
+      <div class="preview-mockup" id="preview"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Попап копирования -->
+<div class="copy-popup" id="copyPopup" role="menu"></div>
+
+<!-- Модальное окно color picker -->
+<div class="color-picker-overlay" id="colorPickerOverlay">
+  <div class="color-picker-modal">
+    <h3>Изменить цвет</h3>
+    <input type="color" id="colorPickerInput">
+    <div class="color-picker-actions">
+      <button class="btn" onclick="closeColorPicker()">Отмена</button>
+      <button class="btn btn-primary" onclick="applyColorPicker()">Применить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <div class="toast-icon">✓</div>
+  <span id="toastText">Скопировано</span>
+</div>
+
+<script>
+  // ============ УТИЛИТЫ ЦВЕТА ============
+  function hslToRgb(h, s, l) {
+    h /= 360; s /= 100; l /= 100;
+    let r, g, b;
+    if (s === 0) { r = g = b = l; }
+    else {
+      const hue2rgb = (p, q, t) => {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1/6) return p + (q - p) * 6 * t;
+        if (t < 1/2) return q;
+        if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+        return p;
+      };
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      r = hue2rgb(p, q, h + 1/3);
+      g = hue2rgb(p, q, h);
+      b = hue2rgb(p, q, h - 1/3);
+    }
+    return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+  }
+
+  function rgbToHex(r, g, b) {
+    return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+  }
+
+  function hslToHex(h, s, l) {
+    const [r, g, b] = hslToRgb(h, s, l);
+    return rgbToHex(r, g, b);
+  }
+
+  function hexToRgb(hex) {
+    const m = hex.replace('#', '').match(/.{2}/g);
+    return m ? m.map(x => parseInt(x, 16)) : [0, 0, 0];
+  }
+
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h, s, l = (max + min) / 2;
+    if (max === min) { h = s = 0; }
+    else {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+        case g: h = (b - r) / d + 2; break;
+        case b: h = (r - g) / d + 4; break;
+      }
+      h /= 6;
+    }
+    return [Math.round(h * 360), Math.round(s * 100), Math.round(l * 100)];
+  }
+
+  function getLuminance(hex) {
+    const [r, g, b] = hexToRgb(hex).map(v => {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  function getContrastText(hex) {
+    return getLuminance(hex) > 0.5 ? '#1a1a2e' : '#ffffff';
+  }
+
+  // ============ ГЕНЕРАЦИЯ ПАЛИТР ============
+  let currentType = 'analog';
+  let currentPalette = [];
+  let editingColorIndex = null;
+
+  function rand(min, max) { return Math.random() * (max - min) + min; }
+
+  function generateByType(type) {
+    const baseHue = Math.floor(rand(0, 360));
+    let colors = [];
+    
+    // Умная случайная — выбирает случайное гармоничное правило
+    if (type === 'smart') {
+      const rules = ['analog', 'mono', 'triad', 'complement', 'tetrad'];
+      type = rules[Math.floor(Math.random() * rules.length)];
+    }
+    
+    switch (type) {
+      case 'mono': {
+        const sats = [75, 65, 55, 45, 35, 25];
+        const lights = [55, 65, 45, 75, 35, 85];
+        for (let i = 0; i < 6; i++) colors.push([baseHue, sats[i], lights[i]]);
+        break;
+      }
+      case 'analog': {
+        const offsets = [-30, -15, 0, 15, 30, 45];
+        const lights = [55, 60, 50, 65, 45, 70];
+        offsets.forEach((off, i) => {
+          colors.push([(baseHue + off + 360) % 360, rand(60, 80), lights[i]]);
+        });
+        break;
+      }
+      case 'triad': {
+        const hues = [baseHue, (baseHue + 120) % 360, (baseHue + 240) % 360];
+        const lights = [55, 60, 50, 65, 45, 70];
+        for (let i = 0; i < 6; i++) colors.push([hues[i % 3], rand(60, 80), lights[i]]);
+        break;
+      }
+      case 'complement': {
+        const hues = [baseHue, (baseHue + 180) % 360, baseHue, (baseHue + 180) % 360, baseHue, (baseHue + 180) % 360];
+        const sats = [75, 70, 50, 45, 85, 30];
+        const lights = [55, 60, 75, 80, 40, 85];
+        for (let i = 0; i < 6; i++) colors.push([hues[i], sats[i], lights[i]]);
+        break;
+      }
+      case 'tetrad': {
+        const hues = [baseHue, (baseHue + 90) % 360, (baseHue + 180) % 360, (baseHue + 270) % 360];
+        const lights = [55, 60, 50, 65, 45, 70];
+        for (let i = 0; i < 6; i++) colors.push([hues[i % 4], rand(60, 80), lights[i]]);
+        break;
+      }
+    }
+    
+    return colors.map(([h, s, l]) => ({
+      hex: hslToHex(h, s, l),
+      hsl: [Math.round(h), Math.round(s), Math.round(l)],
+      rgb: hslToRgb(h, s, l)
+    }));
+  }
+
+  // ============ РЕНДЕР ============
+  function renderPalette() {
+    const container = document.getElementById('palette');
+    container.innerHTML = '';
+    
+    currentPalette.forEach((color, idx) => {
+      const swatch = document.createElement('div');
+      swatch.className = 'color-swatch';
+      swatch.style.background = color.hex;
+      swatch.dataset.index = idx;
+      swatch.setAttribute('draggable', 'true');
+      swatch.setAttribute('role', 'button');
+      swatch.setAttribute('tabindex', '0');
+      swatch.setAttribute('aria-label', `Цвет ${color.hex}. Клик — скопировать, двойной клик — изменить`);
+      
+      const textColor = color.hsl[2] > 60 ? '#000' : '#fff';
+      swatch.style.color = textColor;
+      
+      const [r, g, b] = color.rgb;
+      const [h, s, l] = color.hsl;
+      
+      swatch.innerHTML = `
+        <div class="color-info" style="color: ${textColor}">
+          <div><span class="label">HEX</span><span class="value">${color.hex}</span></div>
+          <div><span class="label">RGB</span><span class="value">${r}, ${g}, ${b}</span></div>
+          <div><span class="label">HSL</span><span class="value">${h}°, ${s}%, ${l}%</span></div>
+        </div>
+      `;
+      
+      // Клик — попап копирования
+      swatch.addEventListener('click', (e) => {
+        if (swatch._justDragged) { swatch._justDragged = false; return; }
+        showCopyPopup(e, idx);
+      });
+      
+      // Двойной клик — color picker
+      swatch.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        openColorPicker(idx);
+      });
+      
+      // Hover — подсветка в превью
+      swatch.addEventListener('mouseenter', () => highlightPreview(idx));
+      swatch.addEventListener('mouseleave', () => clearHighlight());
+      
+      // Touch — подсветка
+      swatch.addEventListener('touchstart', () => highlightPreview(idx), { passive: true });
+      swatch.addEventListener('touchend', () => setTimeout(clearHighlight, 300));
+      
+      // Drag & Drop
+      setupDrag(swatch, idx);
+      
+      container.appendChild(swatch);
+    });
+    
+    renderPreview();
+  }
+
+  function renderPreview() {
+    const preview = document.getElementById('preview');
+    if (currentPalette.length < 5) return;
+    
+    const [bg, primary, secondary, accent, text, subtle] = currentPalette;
+    const bgLight = bg.hsl[2] > 60;
+    const textColor = bgLight ? '#1a1a2e' : '#ffffff';
+    const textOpacity = bgLight ? '0.7' : '0.8';
+    const borderOpacity = bgLight ? '0.1' : '0.15';
+    
+    preview.style.background = bg.hex;
+    preview.style.color = textColor;
+    
+    preview.innerHTML = `
+      <div class="mock-nav" data-color-index="0" style="border-bottom-color: rgba(${hexToRgb(textColor).join(',')}, ${borderOpacity})">
+        <div class="mock-logo">
+          <div class="mock-logo-dot" data-color-index="1" style="background: ${primary.hex}"></div>
+          <span data-color-index="1" style="color: ${primary.hex}">Brand</span>
+        </div>
+        <div class="mock-nav-links" data-color-index="3" style="opacity: ${textOpacity}">
+          <span>Главная</span>
+          <span>О нас</span>
+          <span>Услуги</span>
+        </div>
+        <button class="mock-btn" data-color-index="1" style="background: ${primary.hex}; color: ${getContrastText(primary.hex)}">Войти</button>
+      </div>
+      
+      <div class="mock-hero">
+        <h2 data-color-index="3" style="color: ${textColor}">Создавайте красивые<br>вещи быстрее</h2>
+        <p data-color-index="3" style="color: ${textColor}; opacity: ${textOpacity}">
+          Современный инструмент для дизайнеров, который помогает находить идеальные цветовые сочетания
+        </p>
+        <div class="mock-hero-btns">
+          <button class="mock-btn" data-color-index="1" style="background: ${primary.hex}; color: ${getContrastText(primary.hex)}">Начать бесплатно</button>
+          <button class="mock-btn mock-btn-secondary" data-color-index="2" style="color: ${secondary.hex}; border-color: ${secondary.hex}">Узнать больше</button>
+        </div>
+      </div>
+      
+      <div class="mock-cards">
+        <div class="mock-card" data-color-index="4" style="background: ${bgLight ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.05)'}; border-color: rgba(${hexToRgb(textColor).join(',')}, ${borderOpacity})">
+          <div class="mock-card-icon" data-color-index="1" style="background: ${primary.hex}"></div>
+          <h4 data-color-index="3" style="color: ${textColor}">Дизайн</h4>
+          <p data-color-index="3" style="color: ${textColor}; opacity: ${textOpacity}">Интуитивные инструменты для творчества</p>
+        </div>
+        <div class="mock-card" data-color-index="4" style="background: ${bgLight ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.05)'}; border-color: rgba(${hexToRgb(textColor).join(',')}, ${borderOpacity})">
+          <div class="mock-card-icon" data-color-index="2" style="background: ${secondary.hex}"></div>
+          <h4 data-color-index="3" style="color: ${textColor}">Скорость</h4>
+          <p data-color-index="3" style="color: ${textColor}; opacity: ${textOpacity}">Мгновенная генерация палитр</p>
+        </div>
+        <div class="mock-card" data-color-index="4" style="background: ${bgLight ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.05)'}; border-color: rgba(${hexToRgb(textColor).join(',')}, ${borderOpacity})">
+          <div class="mock-card-icon" data-color-index="4" style="background: ${accent.hex}"></div>
+          <h4 data-color-index="3" style="color: ${textColor}">Качество</h4>
+          <p data-color-index="3" style="color: ${textColor}; opacity: ${textOpacity}">Гармоничные сочетания цветов</p>
+        </div>
+      </div>
+      
+      <div class="mock-footer" data-color-index="5" style="color: ${textColor}; opacity: ${textOpacity}; border-top-color: rgba(${hexToRgb(textColor).join(',')}, ${borderOpacity})">
+        © 2026 Palette Lab · Сделано с ${accent.hex === '#FF5C8A' ? '❤️' : '✨'}
+      </div>
+    `;
+  }
+
+  function highlightPreview(idx) {
+    const palette = document.getElementById('palette');
+    const preview = document.getElementById('preview');
+    palette.classList.add('highlighting');
+    preview.querySelectorAll(`[data-color-index="${idx}"]`).forEach(el => {
+      el.classList.add('highlighted');
+    });
+  }
+
+  function clearHighlight() {
+    const palette = document.getElementById('palette');
+    const preview = document.getElementById('preview');
+    palette.classList.remove('highlighting');
+    preview.querySelectorAll('.highlighted').forEach(el => el.classList.remove('highlighted'));
+  }
+
+  // ============ DRAG & DROP ============
+  let dragState = null;
+  let ghostEl = null;
+
+  function setupDrag(swatch, idx) {
+    let startX, startY, isDragging = false, hasMoved = false;
+    
+    const onPointerDown = (e) => {
+      if (e.target.closest('.color-info')) return; // не drag из info
+      startX = e.clientX;
+      startY = e.clientY;
+      isDragging = true;
+      hasMoved = false;
+      
+      dragState = {
+        idx,
+        startX,
+        startY,
+        swatch
+      };
+    };
+    
+    swatch.addEventListener('pointerdown', onPointerDown);
+  }
+
+  document.addEventListener('pointermove', (e) => {
+    if (!dragState) return;
+    
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    
+    if (!hasMoved && Math.sqrt(dx*dx + dy*dy) < 8) return;
+    hasMoved = true;
+    
+    if (!ghostEl) {
+      ghostEl = document.createElement('div');
+      ghostEl.className = 'drag-ghost';
+      ghostEl.style.background = currentPalette[dragState.idx].hex;
+      document.body.appendChild(ghostEl);
+      dragState.swatch.classList.add('dragging');
+    }
+    
+    ghostEl.style.left = e.clientX + 'px';
+    ghostEl.style.top = e.clientY + 'px';
+    
+    // Определяем целевой swatch
+    const swatches = [...document.querySelectorAll('.color-swatch')];
+    swatches.forEach(s => s.classList.remove('drag-over'));
+    
+    const target = document.elementFromPoint(e.clientX, e.clientY);
+    const targetSwatch = target?.closest('.color-swatch');
+    if (targetSwatch && targetSwatch !== dragState.swatch) {
+      targetSwatch.classList.add('drag-over');
+    }
+  });
+
+  document.addEventListener('pointerup', (e) => {
+    if (!dragState) return;
+    
+    if (hasMoved && ghostEl) {
+      const swatches = [...document.querySelectorAll('.color-swatch')];
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      const targetSwatch = target?.closest('.color-swatch');
+      
+      if (targetSwatch && targetSwatch !== dragState.swatch) {
+        const fromIdx = dragState.idx;
+        const toIdx = parseInt(targetSwatch.dataset.index);
+        
+        // Перестановка
+        const [moved] = currentPalette.splice(fromIdx, 1);
+        currentPalette.splice(toIdx, 0, moved);
+        
+        dragState.swatch._justDragged = true;
+        setTimeout(() => { dragState.swatch._justDragged = false; }, 100);
+        
+        renderPalette();
+        showToast('Порядок цветов изменён');
+      }
+      
+      ghostEl.remove();
+      ghostEl = null;
+    }
+    
+    if (dragState.swatch) dragState.swatch.classList.remove('dragging');
+    document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('drag-over'));
+    dragState = null;
+  });
+
+  // ============ ПОПАП КОПИРОВАНИЯ ============
+  function showCopyPopup(e, idx) {
+    const popup = document.getElementById('copyPopup');
+    const color = currentPalette[idx];
+    const [r, g, b] = color.rgb;
+    const [h, s, l] = color.hsl;
+    const cssVar = `--color-${idx + 1}: ${color.hex};`;
+    
+    popup.innerHTML = `
+      <div class="copy-popup-item" data-copy="${color.hex}" role="menuitem">
+        <span class="fmt-label">HEX</span>
+        <span class="fmt-value">${color.hex}</span>
+      </div>
+      <div class="copy-popup-item" data-copy="rgb(${r}, ${g}, ${b})" role="menuitem">
+        <span class="fmt-label">RGB</span>
+        <span class="fmt-value">${r}, ${g}, ${b}</span>
+      </div>
+      <div class="copy-popup-item" data-copy="hsl(${h}, ${s}%, ${l}%)" role="menuitem">
+        <span class="fmt-label">HSL</span>
+        <span class="fmt-value">${h}°, ${s}%, ${l}%</span>
+      </div>
+      <div class="copy-popup-item" data-copy="${cssVar}" role="menuitem">
+        <span class="fmt-label">CSS</span>
+        <span class="fmt-value">${cssVar}</span>
+      </div>
+      <div class="copy-popup-divider"></div>
+      <div class="copy-popup-item" data-action="edit" role="menuitem">
+        <span class="fmt-label">✏️</span>
+        <span class="fmt-value">Изменить цвет</span>
+      </div>
+    `;
+    
+    // Позиционирование
+    const rect = e.currentTarget.getBoundingClientRect();
+    const popupWidth = 220;
+    let left = rect.left + rect.width / 2 - popupWidth / 2;
+    let top = rect.bottom + 10;
+    
+    if (left < 10) left = 10;
+    if (left + popupWidth > window.innerWidth - 10) left = window.innerWidth - popupWidth - 10;
+    if (top + 250 > window.innerHeight) top = rect.top - 260;
+    
+    popup.style.left = left + 'px';
+    popup.style.top = top + 'px';
+    popup.style.width = popupWidth + 'px';
+    
+    requestAnimationFrame(() => popup.classList.add('show'));
+    
+    // Обработчики
+    popup.querySelectorAll('[data-copy]').forEach(item => {
+      item.onclick = (ev) => {
+        ev.stopPropagation();
+        copyToClipboard(item.dataset.copy);
+        hideCopyPopup();
+      };
+    });
+    
+    popup.querySelector('[data-action="edit"]').onclick = (ev) => {
+      ev.stopPropagation();
+      hideCopyPopup();
+      openColorPicker(idx);
+    };
+  }
+
+  function hideCopyPopup() {
+    document.getElementById('copyPopup').classList.remove('show');
+  }
+
+  document.addEventListener('click', (e) => {
+    const popup = document.getElementById('copyPopup');
+    if (!popup.contains(e.target) && !e.target.closest('.color-swatch')) {
+      hideCopyPopup();
+    }
+  });
+
+  // ============ COLOR PICKER ============
+  function openColorPicker(idx) {
+    editingColorIndex = idx;
+    const overlay = document.getElementById('colorPickerOverlay');
+    const input = document.getElementById('colorPickerInput');
+    input.value = currentPalette[idx].hex.toLowerCase();
+    overlay.classList.add('show');
+  }
+
+  function closeColorPicker() {
+    document.getElementById('colorPickerOverlay').classList.remove('show');
+    editingColorIndex = null;
+  }
+
+  function applyColorPicker() {
+    const hex = document.getElementById('colorPickerInput').value.toUpperCase();
+    const [r, g, b] = hexToRgb(hex);
+    const [h, s, l] = rgbToHsl(r, g, b);
+    currentPalette[editingColorIndex] = { hex, rgb: [r, g, b], hsl: [h, s, l] };
+    closeColorPicker();
+    renderPalette();
+    showToast('Цвет обновлён');
+  }
+
+  // ============ ЭКСПОРТ ============
+  function toggleExportMenu(e) {
+    e.stopPropagation();
+    const menu = document.getElementById('exportMenu');
+    menu.classList.toggle('show');
+  }
+
+  document.addEventListener('click', (e) => {
+    const menu = document.getElementById('exportMenu');
+    if (!e.target.closest('.dropdown-wrap')) {
+      menu.classList.remove('show');
+    }
+  });
+
+  function exportAs(format) {
+    document.getElementById('exportMenu').classList.remove('show');
+    let content, filename, mime;
+    
+    switch (format) {
+      case 'json': {
+        const data = {
+          name: 'Palette Lab Export',
+          type: currentType,
+          generated: new Date().toISOString(),
+          colors: currentPalette.map((c, i) => ({
+            index: i + 1,
+            hex: c.hex,
+            rgb: { r: c.rgb[0], g: c.rgb[1], b: c.rgb[2] },
+            hsl: { h: c.hsl[0], s: c.hsl[1], l: c.hsl[2] }
+          }))
+        };
+        content = JSON.stringify(data, null, 2);
+        filename = 'palette.json';
+        mime = 'application/json';
+        break;
+      }
+      case 'css': {
+        const vars = currentPalette.map((c, i) => `  --color-${i + 1}: ${c.hex};`).join('\n');
+        content = `:root {\n${vars}\n}\n\n/* Palette Lab · ${currentType} · ${new Date().toLocaleDateString('ru')} */`;
+        filename = 'palette.css';
+        mime = 'text/css';
+        break;
+      }
+      case 'ase': {
+        content = generateASE();
+        filename = 'palette.ase';
+        mime = 'application/octet-stream';
+        break;
+      }
+      case 'svg': {
+        const w = 600, h = 120, sw = w / currentPalette.length;
+        const rects = currentPalette.map((c, i) => 
+          `<rect x="${i * sw}" y="0" width="${sw}" height="${h}" fill="${c.hex}"/>
+           <text x="${i * sw + sw/2}" y="${h - 10}" font-family="monospace" font-size="11" fill="${getContrastText(c.hex)}" text-anchor="middle">${c.hex}</text>`
+        ).join('\n');
+        content = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
+${rects}
+</svg>`;
+        filename = 'palette.svg';
+        mime = 'image/svg+xml';
+        break;
+      }
+    }
+    
+    downloadFile(content, filename, mime);
+    showToast(`Экспортировано в ${format.toUpperCase()}`);
+  }
+
+  function downloadFile(content, filename, mime) {
+    const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // Генерация Adobe ASE (бинарный формат)
+  function generateASE() {
+    const buf = new ArrayBuffer(4 + 4 + 4 + currentPalette.length * (4 + 4 + 2 + 80 + 4 + 12 + 2));
+    const view = new DataView(buf);
+    let offset = 0;
+    
+    // Header: "ASEF"
+    view.setUint8(offset++, 0x41); // A
+    view.setUint8(offset++, 0x53); // S
+    view.setUint8(offset++, 0x45); // E
+    view.setUint8(offset++, 0x46); // F
+    // Version 1.0
+    view.setUint16(offset, 1, false); offset += 2;
+    view.setUint16(offset, 0, false); offset += 2;
+    // Number of blocks
+    view.setUint32(offset, currentPalette.length, false); offset += 4;
+    
+    currentPalette.forEach((color, i) => {
+      // Block type: 0x0001 (color entry)
+      view.setUint32(offset, 0x0001, false); offset += 4;
+      
+      // Block length (placeholder, заполним позже)
+      const blockLenOffset = offset;
+      offset += 4;
+      const blockStart = offset;
+      
+      // Name length (UTF-16BE chars including null)
+      const name = `Color ${i + 1}`;
+      const nameLen = name.length + 1; // + null terminator
+      view.setUint16(offset, nameLen, false); offset += 2;
+      
+      // Name in UTF-16BE
+      for (let c of name) {
+        view.setUint16(offset, c.charCodeAt(0), false); offset += 2;
+      }
+      // Null terminator
+      view.setUint16(offset, 0, false); offset += 2;
+      
+      // Color space: "RGB "
+      view.setUint8(offset++, 0x52); // R
+      view.setUint8(offset++, 0x47); // G
+      view.setUint8(offset++, 0x42); // B
+      view.setUint8(offset++, 0x20); // space
+      
+      // RGB values as float32 (0-1)
+      view.setFloat32(offset, color.rgb[0] / 255, false); offset += 4;
+      view.setFloat32(offset, color.rgb[1] / 255, false); offset += 4;
+      view.setFloat32(offset, color.rgb[2] / 255, false); offset += 4;
+      
+      // Color mode: 0 = global
+      view.setUint16(offset, 0, false); offset += 2;
+      
+      // Fill block length
+      const blockLen = offset - blockStart;
+      view.setUint32(blockLenOffset, blockLen, false);
+    });
+    
+    return new Blob([buf.slice(0, offset)], { type: 'application/octet-stream' });
+  }
+
+  // ============ ДЕЙСТВИЯ ============
+  function generatePalette() {
+    currentPalette = generateByType(currentType);
+    renderPalette();
+  }
+
+  function copyToClipboard(text) {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => showToast(`Скопировано: ${text}`));
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(`Скопировано: ${text}`);
+    }
+  }
+
+  function showToast(text) {
+    const toast = document.getElementById('toast');
+    document.getElementById('toastText').textContent = text;
+    toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  function savePalette() {
+    const saved = JSON.parse(localStorage.getItem('palettes') || '[]');
+    saved.unshift({
+      id: Date.now(),
+      type: currentType,
+      date: new Date().toISOString(),
+      colors: currentPalette.map(c => c.hex)
+    });
+    if (saved.length > 20) saved.pop();
+    localStorage.setItem('palettes', JSON.stringify(saved));
+    renderSaved();
+    showToast('Палитра сохранена');
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function renderSaved() {
+    const saved = JSON.parse(localStorage.getItem('palettes') || '[]');
+    const list = document.getElementById('savedList');
+    
+    if (saved.length === 0) {
+      list.innerHTML = '<div class="empty-state">Пока ничего не сохранено</div>';
+      return;
+    }
+    
+    list.innerHTML = saved.map(p => `
+      <div class="saved-item" onclick="loadPalette(${p.id})" aria-label="Загрузить палитру ${p.type} от ${formatDate(p.date)}">
+        ${p.colors.map(c => `<div class="saved-dot" style="background: ${c}"></div>`).join('')}
+        <div class="saved-tooltip">
+          <div class="st-type">${p.type}</div>
+          <div class="st-date">${formatDate(p.date)}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function loadPalette(id) {
+    const saved = JSON.parse(localStorage.getItem('palettes') || '[]');
+    const p = saved.find(x => x.id === id);
+    if (!p) return;
+    
+    currentType = p.type || 'analog';
+    document.querySelectorAll('.type-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.type === currentType);
+    });
+    
+    currentPalette = p.colors.map(hex => {
+      const [r, g, b] = hexToRgb(hex);
+      const [h, s, l] = rgbToHsl(r, g, b);
+      return { hex, rgb: [r, g, b], hsl: [h, s, l] };
+    });
+    renderPalette();
+    showToast('Палитра загружена');
+  }
+
+  function sharePalette() {
+    const hexes = currentPalette.map(c => c.hex.replace('#', '')).join('-');
+    const url = `${location.origin}${location.pathname}?p=${hexes}&t=${currentType}`;
+    
+    if (navigator.share) {
+      navigator.share({
+        title: 'Palette Lab',
+        text: 'Посмотри на эту палитру!',
+        url
+      }).catch(() => copyShareUrl(url));
+    } else {
+      copyShareUrl(url);
+    }
+  }
+
+  function copyShareUrl(url) {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(() => showToast('Ссылка скопирована'));
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Ссылка скопирована');
+    }
+  }
+
+  function loadFromUrl() {
+    const params = new URLSearchParams(location.search);
+    const p = params.get('p');
+    const t = params.get('t');
+    if (!p) return false;
+    
+    const hexes = p.split('-');
+    if (hexes.length < 5) return false;
+    
+    currentType = t || 'analog';
+    document.querySelectorAll('.type-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.type === currentType);
+    });
+    
+    currentPalette = hexes.map(h => {
+      const hex = '#' + h;
+      const [r, g, b] = hexToRgb(hex);
+      const [hue, s, l] = rgbToHsl(r, g, b);
+      return { hex, rgb: [r, g, b], hsl: [hue, s, l] };
+    });
+    return true;
+  }
+
+  // ============ ИНИЦИАЛИЗАЦИЯ ============
+  document.querySelectorAll('.type-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentType = btn.dataset.type;
+      generatePalette();
+    };
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && e.target.tagName !== 'INPUT' && !e.target.closest('.color-picker-overlay')) {
+      e.preventDefault();
+      generatePalette();
+    }
+    if (e.key === 'Escape') {
+      hideCopyPopup();
+      closeColorPicker();
+      document.getElementById('exportMenu').classList.remove('show');
+    }
+  });
+
+  // Закрытие color picker по клику на overlay
+  document.getElementById('colorPickerOverlay').addEventListener('click', (e) => {
+    if (e.target.id === 'colorPickerOverlay') closeColorPicker();
+  });
+
+  // Старт
+  if (!loadFromUrl()) generatePalette();
+  renderSaved();
+</script>
+
+</body>
+</html>
